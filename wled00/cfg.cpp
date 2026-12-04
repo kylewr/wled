@@ -274,9 +274,11 @@ bool deserializeConfig(JsonObject doc, bool fromFS) {
     constexpr unsigned defDataTypes[] = {LED_TYPES};
     constexpr unsigned defDataPins[] = {DATA_PINS};
     constexpr unsigned defCounts[] = {PIXEL_COUNTS};
+    constexpr unsigned defSkips[] = {DEFAULT_LED_SKIP};
     constexpr unsigned defNumTypes = (sizeof(defDataTypes) / sizeof(defDataTypes[0]));
     constexpr unsigned defNumPins = (sizeof(defDataPins) / sizeof(defDataPins[0]));
     constexpr unsigned defNumCounts = (sizeof(defCounts) / sizeof(defCounts[0]));
+    constexpr unsigned defNumSkips = (sizeof(defSkips) / sizeof(defSkips[0]));
 
     static_assert(validatePinsAndTypes(defDataTypes, defNumTypes, defNumPins),
                   "The default pin list defined in DATA_PINS does not match the pin requirements for the default buses defined in LED_TYPES");
@@ -339,12 +341,13 @@ bool deserializeConfig(JsonObject doc, bool fromFS) {
       }
       pinsIndex += busPins;
 
-      // if we have less counts than pins and they do not align, use last known count to set current count
+      // Repeat the last count or skip value when fewer values than outputs are provided.
       unsigned count = defCounts[(i < defNumCounts) ? i : defNumCounts -1];
+      unsigned skip = defSkips[(i < defNumSkips) ? i : defNumSkips -1];
       unsigned start = 0;
       // analog always has length 1
       if (Bus::isPWM(dataType) || Bus::isOnOff(dataType)) count = 1;
-      busConfigs.emplace_back(dataType, defPin, start, count, DEFAULT_LED_COLOR_ORDER, false, DEFAULT_LED_SKIP, RGBW_MODE_MANUAL_ONLY, 0, LED_MILLIAMPS_DEFAULT, ABL_MILLIAMPS_DEFAULT, 0); // driver=0 (RMT default)
+      busConfigs.emplace_back(dataType, defPin, start, count, DEFAULT_LED_COLOR_ORDER, false, skip, RGBW_MODE_MANUAL_ONLY, 0, LED_MILLIAMPS_DEFAULT, ABL_MILLIAMPS_DEFAULT, 0); // driver=0 (RMT default)
       doInitBusses = true;  // finalization done in beginStrip()
     }
   }
